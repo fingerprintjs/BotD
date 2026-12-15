@@ -7,7 +7,6 @@ import { detectLanguagesLengthInconsistency } from './languages_inconsistency'
 import { detectMimeTypesConsistent } from './mime_types_consistence'
 import { detectNotificationPermissions } from './notification_permissions'
 import { detectPluginsArray } from './plugins_array'
-import { detectPluginsLengthInconsistency } from './plugins_inconsistency'
 import { detectProcess } from './process'
 import { detectProductSub } from './product_sub'
 import { detectUserAgent } from './user_agent'
@@ -27,7 +26,6 @@ export const detectors = {
   detectLanguagesLengthInconsistency,
   detectNotificationPermissions,
   detectPluginsArray,
-  detectPluginsLengthInconsistency,
   detectProcess,
   detectUserAgent,
   detectWebDriver,
