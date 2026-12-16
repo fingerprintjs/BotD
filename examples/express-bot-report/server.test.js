@@ -1,0 +1,121 @@
+const assert = require('node:assert/strict')
+const http = require('node:http')
+const test = require('node:test')
+const { createApp } = require('./server')
+
+async function withServer(options, callback) {
+  const server = http.createServer(createApp(options))
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+  try {
+    await callback(`http://127.0.0.1:${server.address().port}`)
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()))
+    })
+  }
+}
+
+test('stores the request IP and requests the bot-only library for a bot', async () => {
+  let saved
+  await withServer(
+    {
+      saveReport: async (report) => (saved = report),
+      networkLookup: async () => ({
+        asn: 'AS15169',
+        country: 'United States',
+        countryCode: 'US',
+        prefixes: ['8.8.8.0/24'],
+      }),
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/bot-report`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-forwarded-for': '203.0.113.10',
+        },
+        body: JSON.stringify({ bot: true, botKind: 'headless_chrome' }),
+      })
+
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), { loadBotLibrary: true })
+      assert.equal(saved.botKind, 'headless_chrome')
+      assert.equal(saved.ip, '127.0.0.1')
+      assert.equal(saved.asn, 'AS15169')
+      assert.equal(saved.country, 'United States')
+      assert.equal(saved.countryCode, 'US')
+      assert.deepEqual(saved.prefixes, ['8.8.8.0/24'])
+      assert.match(saved.detectedAt, /^\d{4}-\d{2}-\d{2}T/)
+    },
+  )
+})
+
+test('does not request the bot-only library for a regular visitor', async () => {
+  let saveCalled = false
+  await withServer(
+    {
+      saveReport: async () => {
+        saveCalled = true
+      },
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/bot-report`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ bot: false }),
+      })
+
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), { loadBotLibrary: false })
+      assert.equal(saveCalled, false)
+    },
+  )
+})
+
+test('exposes saved reports through the backend API', async () => {
+  const reports = [
+    {
+      botKind: 'headless_chrome',
+      ip: '203.0.113.10',
+      asn: 'AS64500',
+      prefixes: ['203.0.113.0/24'],
+    },
+  ]
+  await withServer(
+    {
+      saveReport: async () => {},
+      getReports: () => reports,
+      networkLookup: async () => ({ asn: null, country: null, countryCode: null, prefixes: [] }),
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/backend/reports`)
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), { reports })
+    },
+  )
+})
+
+test('rejects an invalid detection result', async () => {
+  await withServer({ saveReport: async () => assert.fail('invalid report was saved') }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/bot-report`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ bot: 'yes' }),
+    })
+
+    assert.equal(response.status, 400)
+  })
+})
+
+test('rejects malformed JSON with a client error', async () => {
+  await withServer({ saveReport: async () => assert.fail('invalid report was saved') }, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/api/bot-report`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"bot":',
+    })
+
+    assert.equal(response.status, 400)
+  })
+})
