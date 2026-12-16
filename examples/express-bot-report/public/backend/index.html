@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BotD backend</title>
+    <style>
+      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+      body { margin: 0; padding: 2rem; }
+      main { margin: auto; max-width: 90rem; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border-bottom: 1px solid #7777; padding: .65rem; text-align: left; vertical-align: top; }
+      code { overflow-wrap: anywhere; }
+      .prefixes { max-width: 32rem; max-height: 8rem; overflow: auto; }
+      .error { color: #c33; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Detected visitors</h1>
+      <p>IP, country, ASN, and announced ASN prefixes. Prefixes are shown instead of expanding every IP address.</p>
+      <p id="status">Loading...</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Detected</th>
+            <th>IP</th>
+            <th>Country</th>
+            <th>ASN</th>
+            <th>Bot kind</th>
+            <th>ASN prefixes</th>
+          </tr>
+        </thead>
+        <tbody id="reports"></tbody>
+      </table>
+    </main>
+    <script src="/backend.js"></script>
+  </body>
+</html>

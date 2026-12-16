@@ -135,3 +135,14 @@ load()
     .then((result) => console.log(result))
     .catch((error) => console.error(error)) // <==== Add this
 ```
+
+## Reporting detections to a backend
+
+BotD runs in the browser and does not expose a trustworthy network IP. Send its detection result
+to your same-origin backend, and have the backend capture the IP from the incoming request.
+See the [Express reporting example](../examples/express-bot-report/README.md) for server-side
+storage, country/ASN enrichment, an ASN-prefix dashboard, and conditional loading of another
+JavaScript library.
+
+Client-side BotD results can be forged or omitted. Do not use this report as the only control for
+authentication, fraud prevention, or other security-sensitive decisions.
