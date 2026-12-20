@@ -1,0 +1,53 @@
+const statusElement = document.querySelector('#status')
+
+function loadBotLibrary() {
+  const existing = document.querySelector('script[data-bot-library]')
+  if (existing) {
+    return Promise.resolve()
+  }
+
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script')
+    script.src = '/bot/static/bot-challenge.js'
+    script.dataset.botLibrary = ''
+    script.addEventListener('load', resolve, { once: true })
+    script.addEventListener('error', () => reject(new Error('Bot-only library failed to load')), {
+      once: true,
+    })
+    document.head.append(script)
+  })
+}
+
+async function detectAndReport() {
+  const BotD = await import('https://openfpcdn.io/botd/v2')
+  const detector = await BotD.load()
+  const result = detector.detect()
+
+  const response = await fetch('/bot/api/bot-report', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    credentials: 'same-origin',
+    cache: 'no-store',
+    body: JSON.stringify(result),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Report request failed with status ${response.status}`)
+  }
+
+  const decision = await response.json()
+  if (decision.loadBotLibrary === true) {
+    await loadBotLibrary()
+  }
+
+  return result
+}
+
+detectAndReport()
+  .then((result) => {
+    statusElement.textContent = result.bot ? `Bot detected (${result.botKind})` : 'No bot detected'
+  })
+  .catch((error) => {
+    console.error(error)
+    statusElement.textContent = 'Bot detection was unavailable'
+  })
