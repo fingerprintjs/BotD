@@ -75,6 +75,8 @@ function createApp({
   getReports,
   networkLookup = lookupNetworkContext,
   trustProxyHops = 0,
+  debug = process.env.BOTD_DEBUG === '1',
+  logger = console,
 } = {}) {
   const reportRepository = createBotReportRepository()
   saveReport ??= reportRepository.save
@@ -95,7 +97,7 @@ function createApp({
   })
 
   app.post('/bot/api/bot-report', async (req, res, next) => {
-    const { bot, botKind } = req.body ?? {}
+    const { bot, botKind, debug: diagnostics } = req.body ?? {}
     if (
       typeof bot !== 'boolean' ||
       (botKind !== undefined &&
@@ -103,6 +105,22 @@ function createApp({
     ) {
       res.status(400).json({ error: 'Expected a BotD result with a boolean "bot" field' })
       return
+    }
+
+    if (debug) {
+      logger.log(
+        '[BotD]',
+        JSON.stringify(
+          {
+            time: new Date().toISOString(),
+            ip: req.ip,
+            result: bot ? { bot: true, botKind } : { bot: false },
+            diagnostics,
+          },
+          null,
+          2,
+        ),
+      )
     }
 
     if (!bot) {
@@ -114,7 +132,7 @@ function createApp({
     try {
       network = await networkLookup(req.ip)
     } catch (error) {
-      console.error(`Unable to enrich BotD report for ${req.ip}:`, error)
+      logger.error(`Unable to enrich BotD report for ${req.ip}:`, error)
       network = { asn: null, country: null, countryCode: null, prefixes: [] }
     }
 
@@ -156,7 +174,7 @@ function createApp({
       next(error)
       return
     }
-    console.error(error)
+    logger.error(error)
     res.status(500).json({ error: 'Unable to save BotD report' })
   })
 
@@ -168,6 +186,9 @@ if (require.main === module) {
   const app = createApp({ trustProxyHops: readTrustProxyHops(process.env.TRUST_PROXY_HOPS) })
   app.listen(port, () => {
     console.log(`BotD example listening on http://localhost:${port}`)
+    if (process.env.BOTD_DEBUG === '1') {
+      console.log('BotD debug logging enabled')
+    }
   })
 }
 

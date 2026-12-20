@@ -42,6 +42,18 @@ required at runtime.
 The example stores the latest 100 reports in memory. Pass `saveReport` and `getReports` to
 `createApp` in [server.js](server.js) to use a database.
 
+## Debug determination
+
+Start the app with:
+
+```bash
+BOTD_DEBUG=1 npm start
+```
+
+The terminal will print the final bot result, each detector result, and collection states/errors
+for each detection run. Successful component values are deliberately omitted from the payload,
+while failed collection errors are included.
+
 ## Proxy
 
 If behind a trusted reverse proxy:

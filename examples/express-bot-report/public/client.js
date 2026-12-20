@@ -22,13 +22,22 @@ async function detectAndReport() {
   const BotD = await import('/bot/botd.js')
   const detector = await BotD.load({ monitoring: false })
   const result = detector.detect()
+  const debug = {
+    detections: detector.getDetections(),
+    components: Object.fromEntries(
+      Object.entries(detector.getComponents() ?? {}).map(([name, component]) => [
+        name,
+        component.state === 0 ? { state: component.state } : component,
+      ]),
+    ),
+  }
 
   const response = await fetch('/bot/api/bot-report', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     credentials: 'same-origin',
     cache: 'no-store',
-    body: JSON.stringify(result),
+    body: JSON.stringify({ ...result, debug }),
   })
 
   if (!response.ok) {

@@ -82,22 +82,33 @@ test('serves BotD from the same origin', async () => {
 
 test('does not request the bot-only library for a regular visitor', async () => {
   let saveCalled = false
+  const logged = []
   await withServer(
     {
       saveReport: async () => {
         saveCalled = true
       },
+      debug: true,
+      logger: { log: (...values) => logged.push(values), error: () => {} },
     },
     async (baseUrl) => {
       const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ bot: false }),
+        body: JSON.stringify({
+          bot: false,
+          debug: {
+            detections: { webdriver: { bot: false } },
+            components: { webdriver: { state: 0 } },
+          },
+        }),
       })
 
       assert.equal(response.status, 200)
       assert.deepEqual(await response.json(), { loadBotLibrary: false })
       assert.equal(saveCalled, false)
+      assert.equal(logged.length, 1)
+      assert.match(logged[0][1], /"webdriver"/)
     },
   )
 })
