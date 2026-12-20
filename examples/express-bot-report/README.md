@@ -54,6 +54,11 @@ The terminal will print the final bot result, each detector result, and collecti
 for each detection run. Successful component values are deliberately omitted from the payload,
 while failed collection errors are included.
 
+The backend also classifies common crawler user agents, including Googlebot, Bingbot, Baiduspider,
+and generic crawlers/spiders. This is a separate server signal: BotD itself only detects browser
+automation. Crawlers that do not execute JavaScript must be identified when serving pages, because
+they will not call the browser report endpoint.
+
 ## Proxy
 
 If behind a trusted reverse proxy:
@@ -63,6 +68,8 @@ TRUST_PROXY_HOPS=1 npm start
 ```
 
 Use the exact number of trusted proxy hops. Do not trust all proxies.
+The default trusts only loopback proxies, which supports a local nginx reverse proxy while rejecting
+forwarded IP headers from a direct external connection.
 
 ## nginx
 

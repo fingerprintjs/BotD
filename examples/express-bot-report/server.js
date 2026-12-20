@@ -3,7 +3,7 @@ const express = require('express')
 
 function readTrustProxyHops(value) {
   if (value == null || value === '') {
-    return 0
+    return 'loopback'
   }
 
   const hops = Number(value)
@@ -12,6 +12,26 @@ function readTrustProxyHops(value) {
   }
 
   return hops
+}
+
+function detectServerBot(userAgent) {
+  const normalized = (userAgent ?? '').toLowerCase()
+  const crawlers = [
+    ['googlebot', 'googlebot'],
+    ['bingbot', 'bingbot'],
+    ['duckduckbot', 'duckduckbot'],
+    ['yandexbot', 'yandexbot'],
+    ['baiduspider', 'baiduspider'],
+    ['slurp', 'yahoo-slurp'],
+    ['facebookexternalhit', 'facebookexternalhit'],
+    ['twitterbot', 'twitterbot'],
+    ['linkedinbot', 'linkedinbot'],
+    ['applebot', 'applebot'],
+    ['crawler', 'crawler'],
+    ['spider', 'spider'],
+  ]
+
+  return crawlers.find(([marker]) => normalized.includes(marker))?.[1]
 }
 
 function createBotReportRepository() {
@@ -42,7 +62,7 @@ async function fetchJson(url) {
 }
 
 async function lookupNetworkContext(ip) {
-  if (ip === '127.0.0.1' || ip === '::1') {
+  if (ip === '127.0.0.1' || ip === '::ffff:127.0.0.1' || ip === '::1') {
     return { asn: null, country: null, countryCode: null, prefixes: [] }
   }
 
@@ -74,7 +94,7 @@ function createApp({
   saveReport,
   getReports,
   networkLookup = lookupNetworkContext,
-  trustProxyHops = 0,
+  trustProxyHops = 'loopback',
   debug = process.env.BOTD_DEBUG === '1',
   logger = console,
 } = {}) {
@@ -107,6 +127,10 @@ function createApp({
       return
     }
 
+    const serverBotKind = detectServerBot(req.get('user-agent'))
+    const finalBot = bot || Boolean(serverBotKind)
+    const finalBotKind = serverBotKind ?? botKind
+
     if (debug) {
       logger.log(
         '[BotD]',
@@ -114,7 +138,11 @@ function createApp({
           {
             time: new Date().toISOString(),
             ip: req.ip,
-            result: bot ? { bot: true, botKind } : { bot: false },
+            botdResult: bot ? { bot: true, botKind } : { bot: false },
+            serverResult: serverBotKind
+              ? { bot: true, botKind: serverBotKind, userAgent: req.get('user-agent') }
+              : { bot: false },
+            finalResult: finalBot ? { bot: true, botKind: finalBotKind } : { bot: false },
             diagnostics,
           },
           null,
@@ -123,7 +151,7 @@ function createApp({
       )
     }
 
-    if (!bot) {
+    if (!finalBot) {
       res.json({ loadBotLibrary: false })
       return
     }
@@ -137,7 +165,7 @@ function createApp({
     }
 
     const report = {
-      botKind: botKind ?? 'unknown',
+      botKind: finalBotKind ?? 'unknown',
       ip: req.ip,
       asn: network.asn,
       country: network.country,

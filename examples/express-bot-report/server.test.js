@@ -41,7 +41,7 @@ test('stores the request IP and requests the bot-only library for a bot', async 
       assert.equal(response.status, 200)
       assert.deepEqual(await response.json(), { loadBotLibrary: true })
       assert.equal(saved.botKind, 'headless_chrome')
-      assert.equal(saved.ip, '127.0.0.1')
+      assert.equal(saved.ip, '203.0.113.10')
       assert.equal(saved.asn, 'AS15169')
       assert.equal(saved.country, 'United States')
       assert.equal(saved.countryCode, 'US')
@@ -109,6 +109,36 @@ test('does not request the bot-only library for a regular visitor', async () => 
       assert.equal(saveCalled, false)
       assert.equal(logged.length, 1)
       assert.match(logged[0][1], /"webdriver"/)
+    },
+  )
+})
+
+test('detects a known spider from its user agent', async () => {
+  let saved
+  await withServer(
+    {
+      saveReport: async (report) => {
+        saved = report
+      },
+      networkLookup: async () => ({
+        asn: null,
+        country: null,
+        countryCode: null,
+        prefixes: [],
+      }),
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +https://www.google.com/bot.html)',
+        },
+        body: JSON.stringify({ bot: false }),
+      })
+
+      assert.deepEqual(await response.json(), { loadBotLibrary: true })
+      assert.equal(saved.botKind, 'googlebot')
     },
   )
 })
