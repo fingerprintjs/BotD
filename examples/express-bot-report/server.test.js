@@ -98,6 +98,7 @@ test('does not request the bot-only library for a regular visitor', async () => 
         body: JSON.stringify({
           bot: false,
           debug: {
+            userAgent: 'Mozilla/5.0 test-browser',
             detections: { webdriver: { bot: false } },
             components: { webdriver: { state: 0 } },
           },
@@ -108,6 +109,7 @@ test('does not request the bot-only library for a regular visitor', async () => 
       assert.deepEqual(await response.json(), { loadBotLibrary: false })
       assert.equal(saveCalled, false)
       assert.equal(logged.length, 1)
+      assert.match(logged[0][1], /"userAgent": "Mozilla\/5\.0 test-browser"/)
       assert.match(logged[0][1], /"webdriver"/)
     },
   )

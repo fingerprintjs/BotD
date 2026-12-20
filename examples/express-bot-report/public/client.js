@@ -30,6 +30,7 @@ async function detectAndReport() {
   const detector = await BotD.load({ monitoring: false })
   const result = detector.detect()
   const debug = {
+    userAgent: navigator.userAgent,
     detections: detector.getDetections(),
     components: Object.fromEntries(
       Object.entries(detector.getComponents() ?? {}).map(([name, component]) => [

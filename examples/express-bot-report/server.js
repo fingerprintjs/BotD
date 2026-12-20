@@ -141,6 +141,7 @@ function createApp({
           {
             time: new Date().toISOString(),
             ip: req.ip,
+            userAgent: req.get('user-agent') ?? null,
             botdResult: bot ? { bot: true, botKind } : { bot: false },
             serverResult: serverBotKind
               ? { bot: true, botKind: serverBotKind, userAgent: req.get('user-agent') }

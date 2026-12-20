@@ -51,7 +51,9 @@ BOTD_DEBUG=1 npm start
 ```
 
 The terminal will print the final bot result, each detector result, and collection states/errors
-for each detection run. States mean:
+for each detection run. It prints the request `userAgent` and browser-reported
+`diagnostics.userAgent` separately so user-agent rewrites by a proxy or client are visible. States
+mean:
 
 - `success`: the source was collected
 - `undefined`: an optional browser API/property is unavailable
