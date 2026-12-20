@@ -80,12 +80,17 @@ function createApp({
   saveReport ??= reportRepository.save
   getReports ??= reportRepository.list
   const app = express()
+  const publicDirectory = path.join(__dirname, 'public')
 
   app.disable('x-powered-by')
   app.set('trust proxy', trustProxyHops)
   app.use(express.json({ limit: '8kb' }))
 
-  app.post('/api/bot-report', async (req, res, next) => {
+  app.get('/bot', (req, res) => {
+    res.sendFile(path.join(publicDirectory, 'index.html'))
+  })
+
+  app.post('/bot/api/bot-report', async (req, res, next) => {
     const { bot, botKind } = req.body ?? {}
     if (
       typeof bot !== 'boolean' ||
@@ -127,7 +132,7 @@ function createApp({
     }
   })
 
-  app.get('/api/backend/reports', async (req, res, next) => {
+  app.get('/bot/api/backend/reports', async (req, res, next) => {
     try {
       res.json({ reports: await getReports() })
     } catch (error) {
@@ -135,7 +140,7 @@ function createApp({
     }
   })
 
-  app.use(express.static(path.join(__dirname, 'public')))
+  app.use('/bot', express.static(publicDirectory))
 
   app.use((error, req, res, next) => {
     if (error instanceof SyntaxError && 'body' in error) {

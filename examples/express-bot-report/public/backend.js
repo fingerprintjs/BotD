@@ -31,7 +31,7 @@ function renderReports(reports) {
 
 async function refresh() {
   try {
-    const response = await fetch('/api/backend/reports', { cache: 'no-store' })
+    const response = await fetch('/bot/api/backend/reports', { cache: 'no-store' })
     if (!response.ok) {
       throw new Error(`Backend returned ${response.status}`)
     }

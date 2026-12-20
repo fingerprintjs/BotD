@@ -8,7 +8,7 @@ function loadBotLibrary() {
 
   return new Promise((resolve, reject) => {
     const script = document.createElement('script')
-    script.src = '/static/bot-challenge.js'
+    script.src = '/bot/static/bot-challenge.js'
     script.dataset.botLibrary = ''
     script.addEventListener('load', resolve, { once: true })
     script.addEventListener('error', () => reject(new Error('Bot-only library failed to load')), {
@@ -23,7 +23,7 @@ async function detectAndReport() {
   const detector = await BotD.load()
   const result = detector.detect()
 
-  const response = await fetch('/api/bot-report', {
+  const response = await fetch('/bot/api/bot-report', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     credentials: 'same-origin',

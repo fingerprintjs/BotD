@@ -29,7 +29,7 @@ test('stores the request IP and requests the bot-only library for a bot', async 
       }),
     },
     async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/api/bot-report`, {
+      const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -51,6 +51,15 @@ test('stores the request IP and requests the bot-only library for a bot', async 
   )
 })
 
+test('serves the detection page at /bot', async () => {
+  await withServer({}, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/bot`)
+
+    assert.equal(response.status, 200)
+    assert.match(await response.text(), /<h1>BotD Express example<\/h1>/)
+  })
+})
+
 test('does not request the bot-only library for a regular visitor', async () => {
   let saveCalled = false
   await withServer(
@@ -60,7 +69,7 @@ test('does not request the bot-only library for a regular visitor', async () => 
       },
     },
     async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/api/bot-report`, {
+      const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ bot: false }),
@@ -89,7 +98,7 @@ test('exposes saved reports through the backend API', async () => {
       networkLookup: async () => ({ asn: null, country: null, countryCode: null, prefixes: [] }),
     },
     async (baseUrl) => {
-      const response = await fetch(`${baseUrl}/api/backend/reports`)
+      const response = await fetch(`${baseUrl}/bot/api/backend/reports`)
       assert.equal(response.status, 200)
       assert.deepEqual(await response.json(), { reports })
     },
@@ -98,7 +107,7 @@ test('exposes saved reports through the backend API', async () => {
 
 test('rejects an invalid detection result', async () => {
   await withServer({ saveReport: async () => assert.fail('invalid report was saved') }, async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/bot-report`, {
+    const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ bot: 'yes' }),
@@ -110,7 +119,7 @@ test('rejects an invalid detection result', async () => {
 
 test('rejects malformed JSON with a client error', async () => {
   await withServer({ saveReport: async () => assert.fail('invalid report was saved') }, async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/bot-report`, {
+    const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: '{"bot":',
