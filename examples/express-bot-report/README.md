@@ -12,8 +12,8 @@ npm start
 
 Open:
 
-- Detection page: `http://localhost:3000/`
-- Backend: `http://localhost:3000/backend/`
+- Detection page: `http://localhost:3300/`
+- Backend: `http://localhost:3300/backend/`
 
 ## Add the bot-only script
 
