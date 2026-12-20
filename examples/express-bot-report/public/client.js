@@ -1,4 +1,11 @@
 const statusElement = document.querySelector('#status')
+const componentStateNames = {
+  0: 'success',
+  '-1': 'undefined',
+  '-2': 'not_function',
+  '-3': 'unexpected_behavior',
+  '-4': 'null',
+}
 
 function loadBotLibrary() {
   const existing = document.querySelector('script[data-bot-library]')
@@ -27,7 +34,9 @@ async function detectAndReport() {
     components: Object.fromEntries(
       Object.entries(detector.getComponents() ?? {}).map(([name, component]) => [
         name,
-        component.state === 0 ? { state: component.state } : component,
+        component.state === 0
+          ? { state: componentStateNames[component.state] }
+          : { ...component, state: componentStateNames[component.state] ?? component.state },
       ]),
     ),
   }

@@ -51,13 +51,22 @@ BOTD_DEBUG=1 npm start
 ```
 
 The terminal will print the final bot result, each detector result, and collection states/errors
-for each detection run. Successful component values are deliberately omitted from the payload,
-while failed collection errors are included.
+for each detection run. States mean:
+
+- `success`: the source was collected
+- `undefined`: an optional browser API/property is unavailable
+- `not_function`: a function-like browser API was not callable
+- `unexpected_behavior`: collection behaved unexpectedly
+- `null`: the source returned `null`
+
+`undefined` and `null` are often normal browser differences, not a bot verdict. BotD uses the
+detectors' combined result. Successful component values are omitted from the payload.
 
 The backend also classifies common crawler user agents, including Googlebot, Bingbot, Baiduspider,
-and generic crawlers/spiders. This is a separate server signal: BotD itself only detects browser
-automation. Crawlers that do not execute JavaScript must be identified when serving pages, because
-they will not call the browser report endpoint.
+YisouSpider, and generic crawlers/spiders. This is a separate server signal: BotD itself only
+detects browser automation. A crawler that changes its user agent may evade this string-based
+check. Crawlers that do not execute JavaScript must be identified when serving pages, because they
+will not call the browser report endpoint.
 
 ## Proxy
 

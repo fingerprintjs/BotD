@@ -143,6 +143,36 @@ test('detects a known spider from its user agent', async () => {
   )
 })
 
+test('detects Yisou Spider from its user agent', async () => {
+  let saved
+  await withServer(
+    {
+      saveReport: async (report) => {
+        saved = report
+      },
+      networkLookup: async () => ({
+        asn: null,
+        country: null,
+        countryCode: null,
+        prefixes: [],
+      }),
+    },
+    async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/bot/api/bot-report`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'user-agent': 'Mozilla/5.0 (compatible; YisouSpider/1.0; +https://www.yisou.com)',
+        },
+        body: JSON.stringify({ bot: false }),
+      })
+
+      assert.deepEqual(await response.json(), { loadBotLibrary: true })
+      assert.equal(saved.botKind, 'yisouspider')
+    },
+  )
+})
+
 test('exposes saved reports through the backend API', async () => {
   const reports = [
     {
