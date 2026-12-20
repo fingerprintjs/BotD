@@ -155,7 +155,7 @@ function createApp({
 }
 
 if (require.main === module) {
-  const port = Number(process.env.PORT ?? 3000)
+  const port = Number(process.env.PORT ?? 3300)
   const app = createApp({ trustProxyHops: readTrustProxyHops(process.env.TRUST_PROXY_HOPS) })
   app.listen(port, () => {
     console.log(`BotD example listening on http://localhost:${port}`)
