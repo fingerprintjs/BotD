@@ -60,6 +60,26 @@ test('serves the detection page at /bot', async () => {
   })
 })
 
+test('serves the browser module as JavaScript under /bot', async () => {
+  await withServer({}, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/bot/client.js`)
+
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /^(?:text|application)\/javascript/)
+    assert.match(await response.text(), /detectAndReport/)
+  })
+})
+
+test('serves BotD from the same origin', async () => {
+  await withServer({}, async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/bot/botd.js`)
+
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /^(?:text|application)\/javascript/)
+    assert.match(await response.text(), /export.*load/)
+  })
+})
+
 test('does not request the bot-only library for a regular visitor', async () => {
   let saveCalled = false
   await withServer(

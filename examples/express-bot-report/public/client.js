@@ -19,8 +19,8 @@ function loadBotLibrary() {
 }
 
 async function detectAndReport() {
-  const BotD = await import('https://openfpcdn.io/botd/v2')
-  const detector = await BotD.load()
+  const BotD = await import('/bot/botd.js')
+  const detector = await BotD.load({ monitoring: false })
   const result = detector.detect()
 
   const response = await fetch('/bot/api/bot-report', {

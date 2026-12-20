@@ -10,6 +10,7 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@fingerprintjs/botd": "^2.0.0",
     "express": "^4.21.2"
   }
 }

@@ -28,13 +28,16 @@ change `script.src` in [public/client.js](public/client.js).
 
 ## How it works
 
-1. BotD runs in the browser.
+1. BotD is served by this Node app from `/bot/botd.js` and runs in the browser.
 2. The result is sent to `POST /bot/api/bot-report`.
 3. Only bot detections are saved and enriched with IP, country, ASN, and announced ASN prefixes.
 4. The backend API is available at `GET /bot/api/backend/reports`.
 
 The IP comes from Express `req.ip`, never from browser-submitted data. ASN address space is shown as
 CIDR prefixes instead of expanding every IP address.
+
+BotD is installed through npm and served from the same origin. No request to `openfpcdn.io` is
+required at runtime.
 
 The example stores the latest 100 reports in memory. Pass `saveReport` and `getReports` to
 `createApp` in [server.js](server.js) to use a database.
@@ -48,6 +51,37 @@ TRUST_PROXY_HOPS=1 npm start
 ```
 
 Use the exact number of trusted proxy hops. Do not trust all proxies.
+
+## nginx
+
+Proxy the complete `/bot` path to Node. An exact `/bot` location that does not include
+`/bot/client.js`, `/bot/backend.js`, and the API routes causes nginx to return its own HTML 404
+page:
+
+```nginx
+location ^~ /bot {
+  proxy_pass http://127.0.0.1:3300;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+The `^~` prefix is required on servers that also have a global regex for static files such as
+`location ~* \.(js|css|...)$`. Without it, nginx's regex location handles `/bot/client.js` before
+this proxy and may return an HTML 404 from the web root.
+
+Do not add a trailing slash to `proxy_pass` here; Express expects the full `/bot/...` path. Keep
+the Node app running on port 3300 (or update the upstream port). Reload nginx after the change and
+verify:
+
+```bash
+curl -I https://www.meinit.net/bot/client.js
+```
+
+The response must be `200` with a JavaScript content type, not `text/html`.
 
 ## Before production
 

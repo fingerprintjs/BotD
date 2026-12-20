@@ -86,6 +86,10 @@ function createApp({
   app.set('trust proxy', trustProxyHops)
   app.use(express.json({ limit: '8kb' }))
 
+  app.get('/bot/botd.js', (req, res) => {
+    res.sendFile(path.join(path.dirname(require.resolve('@fingerprintjs/botd')), 'botd.esm.js'))
+  })
+
   app.get('/bot', (req, res) => {
     res.sendFile(path.join(publicDirectory, 'index.html'))
   })
